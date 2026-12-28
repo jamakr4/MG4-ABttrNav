@@ -1,0 +1,22 @@
+# Original, intermediate and finished APKs contain Telenav/SAIC code: never commit
+*.apk
+/original/
+*.idsig
+*.apk.sha256
+/build/
+/dist/
+/tools/apktool*.jar
+# Local platform signing material: never commit or package
+/tools/signing/
+*.pk8
+*.pem
+*.p12
+*.key
+*.jks
+*.keystore
+local.properties
+.DS_Store
+__pycache__/
+.idea/
+# Internal notes, local only
+/docs/

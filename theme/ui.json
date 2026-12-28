@@ -1,0 +1,43 @@
+{
+  "_info": "Launcher-style colors and radii. colors: new colors. *attributes: style attributes that point to them. override_*: replacements for hard-coded Telenav values.",
+  "colors": {
+    "abn_primary": "#ff184279",
+    "abn_primary_pressed": "#ff12345f",
+    "abn_night_surface": "#ff25292e",
+    "abn_night_panel": "#ff191b1e"
+  },
+  "attributes": {
+    "nav_top_bar_bg_unfocused_color": "abn_primary",
+    "nav_top_second_bar_tightturn_bg_unfocused_color": "abn_primary_pressed",
+    "blueCommonButtonBgColorNormal": "abn_primary",
+    "blueCommonButtonBgColorPressed": "abn_primary_pressed",
+    "goButtonColorUnfocused": "abn_primary",
+    "goButtonColorFocused": "abn_primary_pressed",
+    "pcGoButtonBgColor": "abn_primary",
+    "map_recenter_label_unfocused_color": "abn_primary",
+    "map_recenter_label_focused_color": "abn_primary_pressed"
+  },
+  "night_attributes": {
+    "map_button_bg_color": "abn_night_surface"
+  },
+  "override_colors": {
+    "night_dark_normal": "#ff25292e",
+    "night_dark_pressed": "#ff1d2125",
+    "night_bubble_fade": "#ff25292e",
+    "saic_night_grey": "#ff25292e",
+    "saic_night_grey_95": "#f325292e",
+    "saic_night_grey_pressed": "#ff1d2125",
+    "saic_night_map_button": "#f225292e",
+    "backGroundColor": "#ff191b1e",
+    "commonBackground": "#ff191b1e",
+    "commonHalfPortBgColor": "#ff191b1e"
+  },
+  "default_attributes": {
+    "commonBackground": "abn_night_panel",
+    "commonHalfBackgroundColor": "abn_night_panel",
+    "titleBarBgColor": "abn_night_panel"
+  },
+  "override_dimens": {
+    "radiusNormal": "28.0dip"
+  }
+}

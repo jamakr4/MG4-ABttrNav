@@ -1,0 +1,24 @@
+{
+  "_info": "Old color -> new color for each section of the Telenav map styles (RRGGBB). Opacity is preserved.",
+  "night": {
+    "polygon": {"292a2b": "1d2125", "292929": "1d2125", "191919": "191d21", "1a1a1a": "191d21", "1b1c1c": "191d21", "141414": "15181b", "0e161f": "14263a", "14200e": "18231d", "23331c": "18231d", "39353b": "22272c", "2e2a30": "2b3238", "302b2a": "2a2426"},
+    "route": {"0096ff": "3f7fd6", "2233aa": "184279", "ffcf01": "e8a24a", "ff242c": "e0524a"},
+    "edge": {"8b8868": "46515b", "423f28": "0e1113", "525252": "3a434b", "141414": "0e1113", "3b3b3b": "2b3238", "2e2d2c": "262c32", "3d3d3d": "2b3238", "0e1720": "14263a"},
+    "traffic": {"40a369": "519b75", "ffcf01": "e8a24a", "ff242c": "e0524a"},
+    "route_arrows": {"2233aa": "184279"},
+    "billboard_labels": {"bababa": "adb7c0"},
+    "point_labels": {"bababa": "adb7c0"},
+    "flat_labels": {"bababa": "adb7c0", "b2b2b3": "adb7c0", "979797": "8a96a2"},
+    "view": {"141414": "15181b", "2b2b2b": "1d2125", "424345": "30373e"}
+  },
+  "day": {
+    "polygon": {"ecedeb": "eef1f4", "dde1e2": "e9ecee", "dde1e1": "e9ecee", "d1d2d2": "dde2e6", "cedbd3": "dde2e6", "97bfde": "b4cde4", "bde39a": "cfe0cf", "9fd16f": "cfe0cf", "a7c985": "cfe0cf", "b6db95": "cfe0cf"},
+    "route": {"2faffb": "3f7fd6", "2233aa": "184279", "ffc82e": "e8a24a", "f64747": "c0322b"},
+    "edge": {"fbe392": "ffffff", "e0b255": "96a2ac", "abb3ba": "b4bdc5", "b2b9c1": "b4bdc5"},
+    "traffic": {"51bb7b": "519b75", "f5ad1d": "e8a24a", "f64747": "c0322b"},
+    "route_arrows": {"2233aa": "184279"},
+    "point_labels": {"222222": "20262b", "1c242b": "20262b", "999999": "5b6670", "777777": "5b6670"},
+    "flat_labels": {"22313f": "20262b", "1c242b": "20262b"},
+    "view": {"e0e0dc": "e9ecee", "b2aba0": "a8b0b7", "dcd7c9": "dde2e6"}
+  }
+}
