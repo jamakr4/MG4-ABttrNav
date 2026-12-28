@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_APK = ROOT / "original/Nav_Map_overseas_eh32.apk"
 APK_SHA = "8b39a6822cfee5a7c3af4253161dc1a3258e8046ee6c5f14e1d177df3914f0e4"
 BASE_CODE = 610600507
-RESKIN_CODE = 610600518  # raise for every new test build, the rollback uses +1
+RESKIN_CODE = 610600520  # raise for every new test build, the rollback uses +1
 APKTOOL_VERSION = "2.9.3"
 APKTOOL_SHA = "7956eb04194300ce0d0a84ad18771eebc94b89fb8d1ddcce8ea4c056818646f4"
 APKTOOL_URL = f"https://github.com/iBotPeaches/Apktool/releases/download/v{APKTOOL_VERSION}/apktool_{APKTOOL_VERSION}.jar"
@@ -326,6 +326,40 @@ def add_arrival_card(work):
     print("Arrival card: added")
 
 
+def varint(value):
+    out = bytearray()
+    while value > 127:
+        out.append(value & 127 | 128)
+        value >>= 7
+    return bytes(out + bytes([value]))
+
+
+def replace_cursor(work):
+    """Use the arrow from theme/cursor with and without guidance. The PNG files are rendered from the SVG files."""
+    cursor = ROOT / "theme/cursor"
+    # Without guidance: a rotating image with a fixed user picture on top. Keep the image, hide the picture.
+    shutil.copy(cursor / "free_drive.png", work / "res/drawable/current_location_icon_arrow.png")
+    edit_layout(work, "layout/annotation_cvp.xml",
+                r'(android:id="@id/annotationCVP0UserAvatar")', r'\1 android:visibility="invisible"')
+    # Telenav hides the rotating image while it offers to resume a trip. It is the whole cursor now.
+    replace_once(work / "smali_classes2/com/telenav/arp/widget/map/l.smali",
+                 "    iput-boolean p1, p0, Lcom/telenav/arp/widget/map/l;->c:Z\n",
+                 "    const/4 p1, 0x1\n\n    iput-boolean p1, p0, Lcom/telenav/arp/widget/map/l;->c:Z\n")
+    # With guidance: a flat model, a protobuf message with the image size in field 9 and the PNG in field 10.
+    model = work / "assets/mapengine_config/models/arrow.mod"
+    data = model.read_bytes()
+    start = data.find(b"\x89PNG")
+    end = data.find(b"IEND") + 8
+    size = varint(end - start)
+    header = b"\x48" + size + b"\x52" + size
+    if start < 0 or data[start - len(header):start] != header:
+        sys.exit("arrow.mod has an unexpected format.")
+    png = (cursor / "guidance.png").read_bytes()
+    size = varint(len(png))
+    model.write_bytes(data[:start - len(header)] + b"\x48" + size + b"\x52" + size + png + data[end:])
+    print("Cursor: replaced")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--apk", type=Path, default=DEFAULT_APK)
@@ -360,6 +394,7 @@ def main():
         add_status_card(work)
         group_buttons(work)
         add_arrival_card(work)
+        replace_cursor(work)
     subprocess.run(java + ["b", "--use-aapt2", str(work), "-o", str(out)], check=True)
     print(f"Done (unsigned): {out}")
 

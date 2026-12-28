@@ -123,6 +123,7 @@ Neither way has been tested in the car yet.
 |---|---|
 | `theme/map.json` | Map colors, old to new |
 | `theme/ui.json` | Interface colors and corner radius |
+| `theme/cursor/` | Position arrow (own drawing, SVG source and rendered PNG) |
 | `src/` | Status card, button group, arrival card and hidden system bars (Java) |
 | `tools/build.py` | Unpack, patch and rebuild |
 | `tools/build_sign_release.sh` | Build and sign in one step |
