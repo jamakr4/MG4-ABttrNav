@@ -2,14 +2,12 @@ package com.jamakr4.abettrnav;
 
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
 import android.util.AttributeSet;
-import android.util.TypedValue;
 import android.view.View;
 import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
@@ -29,22 +27,19 @@ public final class StatusCardView extends View {
     private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path bluetoothIcon = new Path();
     private final Path wifiIcon = new Path();
-    private final TypedValue typedValue = new TypedValue();
     private final Handler main = new Handler(Looper.getMainLooper());
     private final float density;
-    private final int surfaceAttribute;
 
     private StatusReader reader;
     private HandlerThread thread;
     private Handler worker;
     private StatusReader.Status status = new StatusReader.Status();
     private String time = "";
-    private int surface;
+    private Palette palette;
 
     public StatusCardView(Context context, AttributeSet attributes) {
         super(context, attributes);
         density = getResources().getDisplayMetrics().density;
-        surfaceAttribute = getResources().getIdentifier("map_button_bg_color", "attr", context.getPackageName());
         stroke.setStyle(Paint.Style.STROKE);
         stroke.setStrokeWidth(1.6f);
         stroke.setStrokeCap(Paint.Cap.ROUND);
@@ -132,14 +127,7 @@ public final class StatusCardView extends View {
     private void refresh(StatusReader.Status next) {
         status = next;
         time = new SimpleDateFormat("HH:mm", Locale.GERMANY).format(new Date());
-        // Telenav changes the theme of the running activity for day and night.
-        surface = 0xFF25292E;
-        if (surfaceAttribute != 0
-                && getContext().getTheme().resolveAttribute(surfaceAttribute, typedValue, true)
-                && typedValue.type >= TypedValue.TYPE_FIRST_COLOR_INT
-                && typedValue.type <= TypedValue.TYPE_LAST_COLOR_INT) {
-            surface = typedValue.data;
-        }
+        palette = Palette.of(getContext(), palette);
         // A layout pass covers the whole map screen, so only request one if the card changes its size.
         if ((int) Math.ceil(paint(null) * density) != getMeasuredWidth()) requestLayout();
         invalidate();
@@ -161,12 +149,8 @@ public final class StatusCardView extends View {
 
     /** Lays out the card in dp and returns its width. Only draws if a canvas is given. */
     private float paint(Canvas canvas) {
-        boolean dark = Color.red(surface) + Color.green(surface) + Color.blue(surface) < 384;
-        int primary = dark ? 0xFFEDF0F2 : 0xFF20262B;
-        int secondary = dark ? 0xFFADB7C0 : 0xFF5B6670;
-        int inactive = dark ? 0xFF46515B : 0xFFC2C8CE;
         if (canvas != null) {
-            fill.setColor(surface);
+            fill.setColor(palette.surface);
             canvas.drawRoundRect(0, 0, getWidth() / density, HEIGHT, RADIUS, RADIUS, fill);
         }
 
@@ -175,17 +159,17 @@ public final class StatusCardView extends View {
             NumberFormat format = NumberFormat.getNumberInstance(getResources().getConfiguration().locale);
             format.setMaximumFractionDigits(1);
             float value = Math.abs(status.temperature) < 0.05f ? 0f : status.temperature;
-            x += label(canvas, format.format(value) + " °C", x, TEXT, secondary) + 16;
+            x += label(canvas, format.format(value) + " °C", x, TEXT, palette.secondary) + 16;
         }
-        x += label(canvas, time, x, TEXT, primary);
-        if (status.bluetooth) x = icon(canvas, bluetoothIcon, x + 10, secondary);
-        if (status.wifi) x = icon(canvas, wifiIcon, x + 10, secondary);
-        if (status.network != null) x += 12 + label(canvas, status.network, x + 12, SMALL_TEXT, secondary);
+        x += label(canvas, time, x, TEXT, palette.primary);
+        if (status.bluetooth) x = icon(canvas, bluetoothIcon, x + 10, palette.secondary);
+        if (status.wifi) x = icon(canvas, wifiIcon, x + 10, palette.secondary);
+        if (status.network != null) x += 12 + label(canvas, status.network, x + 12, SMALL_TEXT, palette.secondary);
         if (status.signal >= 0) {
             x += status.network != null ? 8 : 12;
             if (canvas != null) {
                 for (int i = 0; i < 4; i++) {
-                    fill.setColor(i < status.signal ? secondary : inactive);
+                    fill.setColor(i < status.signal ? palette.secondary : palette.inactive);
                     float left = x + i * 7;
                     float bottom = HEIGHT / 2 + 11;
                     canvas.drawRoundRect(left, bottom - 6 - i * 5, left + 4, bottom, 1, 1, fill);

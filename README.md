@@ -123,7 +123,7 @@ Neither way has been tested in the car yet.
 |---|---|
 | `theme/map.json` | Map colors, old to new |
 | `theme/ui.json` | Interface colors and corner radius |
-| `src/` | Status card (Java) |
+| `src/` | Status card, button group and arrival card (Java) |
 | `tools/build.py` | Unpack, patch and rebuild |
 | `tools/build_sign_release.sh` | Build and sign in one step |
 | `tools/sign_apk.sh` | Align, sign and verify the certificate |

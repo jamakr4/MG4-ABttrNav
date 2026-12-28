@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_APK = ROOT / "original/Nav_Map_overseas_eh32.apk"
 APK_SHA = "8b39a6822cfee5a7c3af4253161dc1a3258e8046ee6c5f14e1d177df3914f0e4"
 BASE_CODE = 610600507
-RESKIN_CODE = 610600512  # raise for every new test build, the rollback uses +1
+RESKIN_CODE = 610600514  # raise for every new test build, the rollback uses +1
 APKTOOL_VERSION = "2.9.3"
 APKTOOL_SHA = "7956eb04194300ce0d0a84ad18771eebc94b89fb8d1ddcce8ea4c056818646f4"
 APKTOOL_URL = f"https://github.com/iBotPeaches/Apktool/releases/download/v{APKTOOL_VERSION}/apktool_{APKTOOL_VERSION}.jar"
@@ -139,8 +139,8 @@ def patch_fullscreen(work):
     print("Full screen: enabled")
 
 
-def add_status_card(work):
-    """Compile the status card into its own DEX file and place it above the map, below all Telenav controls."""
+def add_own_views(work):
+    """Compile the views in src/ into their own DEX file."""
     tools = Path(os.environ.get("MG4_BUILD_TOOLS_DIR", ""))
     platforms = [p for p in tools.parent.parent.glob("platforms/android-*/android.jar")
                  if re.fullmatch(r"android-\d+(\.\d+)?", p.parent.name)]
@@ -162,21 +162,131 @@ def add_status_card(work):
         sys.exit("classes5.dex already exists in the original APK.")
     shutil.copy(out / "dex/classes.dex", target)
 
+
+
+def edit_layout(work, name, pattern, replacement):
+    """Apply one regular expression to a layout. It has to match exactly once."""
+    path = work / "res" / name
+    text, n = re.subn(pattern, replacement, path.read_text(encoding="utf-8"))
+    if n != 1:
+        sys.exit(f"Patch does not fit into {name} ({n} matches).")
+    path.write_text(text, encoding="utf-8")
+
+
+def add_status_card(work):
+    """Place the status card above the map, below all Telenav controls."""
     card = ('<com.jamakr4.abettrnav.StatusCardView android:layout_width="wrap_content" '
             'android:layout_height="wrap_content" android:layout_marginTop="20.0dip" '
             'android:layout_marginEnd="20.0dip" android:layout_alignParentTop="true" '
             'android:layout_alignParentEnd="true" />')
     for folder in ("layout", "layout-sw768dp-w1920dp"):
-        path = work / "res" / folder / "glview_frame.xml"
-        text, n = re.subn(r'(<FrameLayout android:id="@id/glMapContainer"[^>]*/>)', rf"\1\n    {card}",
-                          path.read_text(encoding="utf-8"))
-        if n != 1:
-            sys.exit(f"Status card does not fit into {folder}/glview_frame.xml ({n} matches).")
-        path.write_text(text, encoding="utf-8")
+        edit_layout(work, f"{folder}/glview_frame.xml",
+                    r'(<FrameLayout android:id="@id/glMapContainer"[^>]*/>)', rf"\1\n    {card}")
     # Move the traffic bar below the card.
     replace_once(work / "res/values-sw768dp-w1920dp/dimens.xml",
                  '"movingMapRightPaneMarginTop">0.0dip<', '"movingMapRightPaneMarginTop">76.0dip<')
     print("Status card: added")
+
+
+def group_buttons(work):
+    """Put one plate behind search, favorites and more, and remove the gaps between them."""
+    plate = ('<com.jamakr4.abettrnav.ButtonGroupView android:layout_width="fill_parent" '
+             'android:layout_height="fill_parent" />')
+    for folder in ("layout", "layout-sw768dp-w1920dp"):
+        edit_layout(work, f"{folder}/glview_frame.xml",
+                    r'<LinearLayout (android:gravity="center" android:id="@id/sideBarSwitchButton")',
+                    rf'{plate}\n    <LinearLayout android:layout_marginTop="20.0dip" \1')
+    edit_layout(work, "layout/map_control_pane_normal.xml",
+                r'(android:id="@id/normalMapSettings"[^>]*) android:layout_marginTop="@dimen/commonMapButtonPadding"', r"\1")
+    # The buttons used to overlap by their shadows. One pixel is left for the divider.
+    replace_once(work / "res/values-sw768dp-land/dimens.xml",
+                 '"commonMapButtonMarginOffset">-20.0dip<', '"commonMapButtonMarginOffset">1.0dip<')
+    print("Map buttons: grouped")
+
+
+ARRIVAL_SMALI = """
+.method private abnArrival(Lcom/telenav/arp/sdk/vo/navigation/TravelEstimation;)V
+    .locals 6
+
+    const-string v0, ""
+
+    invoke-virtual {p1}, Lcom/telenav/arp/sdk/vo/navigation/TravelEstimation;->getEtaCalendar()Ljava/util/Calendar;
+
+    move-result-object v1
+
+    if-eqz v1, :no_arrival
+
+    invoke-static {}, Lcom/telenav/arp/g/b;->a()Lcom/telenav/arp/g/b;
+
+    move-result-object v2
+
+    invoke-virtual {v2}, Lcom/telenav/arp/g/b;->f()Lcom/telenav/arp/sdk/d/c/a;
+
+    move-result-object v2
+
+    invoke-interface {v2, v1}, Lcom/telenav/arp/sdk/d/c/a;->a(Ljava/util/Calendar;)Ljava/lang/String;
+
+    move-result-object v0
+
+    :no_arrival
+    invoke-static {}, Lcom/telenav/arp/g/b;->a()Lcom/telenav/arp/g/b;
+
+    move-result-object v1
+
+    invoke-virtual {v1}, Lcom/telenav/arp/g/b;->e()Lcom/telenav/arp/sdk/d/e/a;
+
+    move-result-object v1
+
+    invoke-virtual {p1}, Lcom/telenav/arp/sdk/vo/navigation/TravelEstimation;->getTimeInSecond()J
+
+    move-result-wide v2
+
+    const-wide/16 v4, 0x3e8
+
+    mul-long/2addr v2, v4
+
+    const/4 v4, 0x0
+
+    invoke-interface {v1, v2, v3, v4}, Lcom/telenav/arp/sdk/d/e/a;->a(JZ)Ljava/lang/String;
+
+    move-result-object v1
+
+    iget-object v2, p0, Lcom/telenav/arp/module/DenaliGLViewFrameFragment;->cm:Landroid/widget/TextView;
+
+    iget-object v3, p0, Lcom/telenav/arp/module/DenaliGLViewFrameFragment;->cq:Landroid/widget/ImageView;
+
+    invoke-static {v2, v0, v1, v3}, Lcom/jamakr4/abettrnav/ArrivalCardView;->update(Landroid/widget/TextView;Ljava/lang/String;Ljava/lang/String;Landroid/view/View;)V
+
+    return-void
+.end method
+"""
+
+
+def add_arrival_card(work):
+    """Show arrival time, travel time and distance together. Telenav only shows one of the two times."""
+    layout = "layout/glview_traffic_indicator_info.xml"
+    card = ('<com.jamakr4.abettrnav.ArrivalCardView android:layout_width="fill_parent" '
+            'android:layout_height="fill_parent" />')
+    # The original texts stay as invisible views because Telenav keeps writing to them.
+    edit_layout(work, layout, r'(<LinearLayout )(android:layout_gravity="center_horizontal")',
+                rf'{card}\n    \1android:visibility="invisible" \2')
+    edit_layout(work, layout, r'(android:id="@id/glViewMapTrafficIndicatorInfo")', r'\1 android:visibility="invisible"')
+    dimens = work / "res/values-sw768dp-land/dimens.xml"
+    replace_once(dimens, '"trafficIndicatorInfoWidth">280.0dip<', '"trafficIndicatorInfoWidth">520.0dip<')
+    replace_once(dimens, '"trafficIndicatorInfoHeight">140.0dip<', '"trafficIndicatorInfoHeight">152.0dip<')
+
+    # am(boolean) receives every update of the route estimation. v0 holds it after the null check.
+    smali = work / "smali_classes2/com/telenav/arp/module/DenaliGLViewFrameFragment.smali"
+    text = smali.read_text(encoding="utf-8")
+    pattern = re.compile(r"(\n\.method private am\(Z\)V\n(?:(?!\.end method).)*?if-nez v0, :cond_1\s+goto/16 :goto_2\s+:cond_1\n)", re.S)
+    call = ("    invoke-direct {p0, v0}, Lcom/telenav/arp/module/DenaliGLViewFrameFragment;"
+            "->abnArrival(Lcom/telenav/arp/sdk/vo/navigation/TravelEstimation;)V\n\n")
+    text, n = pattern.subn(lambda m: m.group(1) + call, text)
+    if n != 1 or text.count("\n# virtual methods\n") != 1:
+        sys.exit(f"Arrival patch does not apply ({n} matches).")
+    text = text.replace("\n# virtual methods\n", ARRIVAL_SMALI + "\n\n# virtual methods\n")
+    smali.write_text(text, encoding="utf-8")
+    print("Arrival card: added")
 
 
 def main():
@@ -208,7 +318,10 @@ def main():
         patch_map(work)
         patch_ui(work)
         patch_fullscreen(work)
+        add_own_views(work)
         add_status_card(work)
+        group_buttons(work)
+        add_arrival_card(work)
     subprocess.run(java + ["b", "--use-aapt2", str(work), "-o", str(out)], check=True)
     print(f"Done (unsigned): {out}")
 
