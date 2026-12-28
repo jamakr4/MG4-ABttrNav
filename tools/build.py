@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_APK = ROOT / "original/Nav_Map_overseas_eh32.apk"
 APK_SHA = "8b39a6822cfee5a7c3af4253161dc1a3258e8046ee6c5f14e1d177df3914f0e4"
 BASE_CODE = 610600507
-RESKIN_CODE = 610600520  # raise for every new test build, the rollback uses +1
+RESKIN_CODE = 610600522  # raise for every new test build, the rollback uses +1
 APKTOOL_VERSION = "2.9.3"
 APKTOOL_SHA = "7956eb04194300ce0d0a84ad18771eebc94b89fb8d1ddcce8ea4c056818646f4"
 APKTOOL_URL = f"https://github.com/iBotPeaches/Apktool/releases/download/v{APKTOOL_VERSION}/apktool_{APKTOOL_VERSION}.jar"
@@ -110,15 +110,16 @@ def patch_ui(work):
         replace_once(work / "res/drawable" / name, f'"{old}"', '"@color/night_dark_normal"')
     total = 0
     for path in sorted((work / "res").glob("values*/styles.xml")):
-        out, night = [], False
+        out, night, day = [], False, False
         for line in path.read_text(encoding="utf-8").splitlines(keepends=True):
             style = re.search(r'<style name="([^"]+)"', line)
             if style:
-                night = style[1].startswith("Night")
+                night, day = style[1].startswith("Night"), style[1].startswith("Day")
             item = re.search(r'<item name="([^"]+)">', line)
             color = item and (
                 ui["attributes"].get(item[1])
                 or (night and ui["night_attributes"].get(item[1]))
+                or (day and ui["day_attributes"].get(item[1]))
                 # The default theme is dark. Light surfaces are only set by DayTheme.
                 or ("@color/day_dark_normal<" in line and ui["default_attributes"].get(item[1]))
             )
@@ -326,6 +327,31 @@ def add_arrival_card(work):
     print("Arrival card: added")
 
 
+PLATE = ('<layer-list><item android:left="12.0dip" android:top="{y}" android:right="12.0dip" android:bottom="{y}">'
+         '<shape android:shape="rectangle"><corners android:radius="20.0dip" /><solid android:color="?{color}" />'
+         "</shape></item></layer-list>")
+
+
+def style_panels(work):
+    """Show the pages next to the map as floating cards with plates for the title, the rows and the routes."""
+    edit_layout(work, "layout/main_map.xml",
+                r'<LinearLayout ([^>]*android:id="@id/fragment_container"[^>]*/>)',
+                r"<com.jamakr4.abettrnav.PanelContainer \1")
+    header = '<?xml version="1.0" encoding="utf-8"?>\n'
+    space = 'xmlns:android="http://schemas.android.com/apk/res/android"'
+    drawable = work / "res/drawable"
+    # Item offsets of a layer list do not change the padding, so the title and its buttons stay centered.
+    title = PLATE.format(y="10.0dip", color="titleBarBgColor").replace("<layer-list>", f"<layer-list {space}>")
+    for name in ("title_bar_bg_with_radius.xml", "title_bar_bg_without_radius.xml"):
+        (drawable / name).write_text(header + title, encoding="utf-8")
+    active = PLATE.format(y="4.0dip", color="commonButtonBgColorPressed")
+    states = "".join(f'<item android:state_{s}="true">{active}</item>' for s in ("selected", "pressed", "focused"))
+    (drawable / "route_plan_item_background.xml").write_text(
+        f"{header}<selector {space}>{states}<item>{PLATE.format(y='4.0dip', color='titleBarBgColor')}</item></selector>",
+        encoding="utf-8")
+    print("Side panels: floating cards")
+
+
 def varint(value):
     out = bytearray()
     while value > 127:
@@ -395,6 +421,7 @@ def main():
         group_buttons(work)
         add_arrival_card(work)
         replace_cursor(work)
+        style_panels(work)
     subprocess.run(java + ["b", "--use-aapt2", str(work), "-o", str(out)], check=True)
     print(f"Done (unsigned): {out}")
 

@@ -4,7 +4,9 @@
     "abn_primary": "#ff184279",
     "abn_primary_pressed": "#ff12345f",
     "abn_night_surface": "#ff25292e",
-    "abn_night_panel": "#ff191b1e"
+    "abn_night_panel": "#ff191b1e",
+    "abn_day_surface": "#ffffffff",
+    "abn_day_panel": "#fff0f2f4"
   },
   "attributes": {
     "nav_top_bar_bg_unfocused_color": "abn_primary",
@@ -20,6 +22,11 @@
   "night_attributes": {
     "map_button_bg_color": "abn_night_surface"
   },
+  "day_attributes": {
+    "commonBackground": "abn_day_surface",
+    "commonHalfBackgroundColor": "abn_day_surface",
+    "titleBarBgColor": "abn_day_panel"
+  },
   "override_colors": {
     "night_dark_normal": "#ff25292e",
     "night_dark_pressed": "#ff1d2125",
@@ -28,13 +35,19 @@
     "saic_night_grey_95": "#f325292e",
     "saic_night_grey_pressed": "#ff1d2125",
     "saic_night_map_button": "#f225292e",
-    "backGroundColor": "#ff191b1e",
-    "commonBackground": "#ff191b1e",
-    "commonHalfPortBgColor": "#ff191b1e"
+    "night_button": "#ff191b1e",
+    "night_button_pressed": "#ff184279",
+    "saic_night_button": "#ff191b1e",
+    "saic_night_button_pressed": "#ff184279",
+    "bgTile": "#ff191b1e",
+    "titleDividerColor": "#00000000",
+    "backGroundColor": "#ff25292e",
+    "commonBackground": "#ff25292e",
+    "commonHalfPortBgColor": "#ff25292e"
   },
   "default_attributes": {
-    "commonBackground": "abn_night_panel",
-    "commonHalfBackgroundColor": "abn_night_panel",
+    "commonBackground": "abn_night_surface",
+    "commonHalfBackgroundColor": "abn_night_surface",
     "titleBarBgColor": "abn_night_panel"
   },
   "drawable_colors": {

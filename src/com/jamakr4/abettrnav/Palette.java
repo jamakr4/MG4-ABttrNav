@@ -7,11 +7,14 @@ import android.util.TypedValue;
 
 /** Colors for the current day or night theme. Telenav changes the theme of the running activity. */
 final class Palette {
-    final int surface, primary, secondary, inactive, divider;
+    final int surface, item, pressed, primary, secondary, inactive, divider;
 
     private Palette(int surface) {
         this.surface = surface;
         boolean dark = Color.red(surface) + Color.green(surface) + Color.blue(surface) < 384;
+        // Same values as abn_night_panel, abn_primary and abn_day_panel in theme/ui.json.
+        item = dark ? 0xFF191B1E : 0xFFF0F2F4;
+        pressed = dark ? 0xFF184279 : 0xFFDDE2E6;
         primary = dark ? 0xFFEDF0F2 : 0xFF20262B;
         secondary = dark ? 0xFFADB7C0 : 0xFF5B6670;
         inactive = dark ? 0xFF46515B : 0xFFC2C8CE;
