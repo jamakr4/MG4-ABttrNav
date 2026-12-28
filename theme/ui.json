@@ -37,6 +37,10 @@
     "commonHalfBackgroundColor": "abn_night_panel",
     "titleBarBgColor": "abn_night_panel"
   },
+  "drawable_colors": {
+    "map_current_location_label_unfocused_night.xml": "#f3434547",
+    "map_set_up_bubble_unfocused_night.xml": "#ff434547"
+  },
   "override_dimens": {
     "radiusNormal": "28.0dip"
   }

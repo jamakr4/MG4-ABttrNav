@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_APK = ROOT / "original/Nav_Map_overseas_eh32.apk"
 APK_SHA = "8b39a6822cfee5a7c3af4253161dc1a3258e8046ee6c5f14e1d177df3914f0e4"
 BASE_CODE = 610600507
-RESKIN_CODE = 610600514  # raise for every new test build, the rollback uses +1
+RESKIN_CODE = 610600516  # raise for every new test build, the rollback uses +1
 APKTOOL_VERSION = "2.9.3"
 APKTOOL_SHA = "7956eb04194300ce0d0a84ad18771eebc94b89fb8d1ddcce8ea4c056818646f4"
 APKTOOL_URL = f"https://github.com/iBotPeaches/Apktool/releases/download/v{APKTOOL_VERSION}/apktool_{APKTOOL_VERSION}.jar"
@@ -105,6 +105,9 @@ def patch_ui(work):
             if n != 1:
                 sys.exit(f"Expected 1 definition of {name} in {file}, found {n}.")
         path.write_text(text, encoding="utf-8")
+    # These shapes contain the old night gray as a literal value. Point them to the shared card color.
+    for name, old in ui["drawable_colors"].items():
+        replace_once(work / "res/drawable" / name, f'"{old}"', '"@color/night_dark_normal"')
     total = 0
     for path in sorted((work / "res").glob("values*/styles.xml")):
         out, night = [], False
