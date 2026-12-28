@@ -17,7 +17,7 @@ This project patches the original Telenav navigation app (`com.telenav.app.arp`)
 - macOS or Linux (x86-64)
 - Python 3
 - JDK 17 or 21 (the one bundled with Android Studio works)
-- Android SDK Build Tools
+- Android SDK Build Tools and at least one SDK Platform
 
 ### 1. Get the code
 
@@ -123,6 +123,7 @@ Neither way has been tested in the car yet.
 |---|---|
 | `theme/map.json` | Map colors, old to new |
 | `theme/ui.json` | Interface colors and corner radius |
+| `src/` | Status card (Java) |
 | `tools/build.py` | Unpack, patch and rebuild |
 | `tools/build_sign_release.sh` | Build and sign in one step |
 | `tools/sign_apk.sh` | Align, sign and verify the certificate |

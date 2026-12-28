@@ -4,14 +4,14 @@
 Called by tools/build_sign_release.sh, which also signs the result.
 --rollback builds the original content with a higher versionCode.
 """
-import argparse, hashlib, json, re, shutil, subprocess, sys, urllib.request, zipfile
+import argparse, hashlib, json, os, re, shutil, subprocess, sys, urllib.request, zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_APK = ROOT / "original/Nav_Map_overseas_eh32.apk"
 APK_SHA = "8b39a6822cfee5a7c3af4253161dc1a3258e8046ee6c5f14e1d177df3914f0e4"
 BASE_CODE = 610600507
-RESKIN_CODE = 610600510  # raise for every new test build, the rollback uses +1
+RESKIN_CODE = 610600512  # raise for every new test build, the rollback uses +1
 APKTOOL_VERSION = "2.9.3"
 APKTOOL_SHA = "7956eb04194300ce0d0a84ad18771eebc94b89fb8d1ddcce8ea4c056818646f4"
 APKTOOL_URL = f"https://github.com/iBotPeaches/Apktool/releases/download/v{APKTOOL_VERSION}/apktool_{APKTOOL_VERSION}.jar"
@@ -139,6 +139,46 @@ def patch_fullscreen(work):
     print("Full screen: enabled")
 
 
+def add_status_card(work):
+    """Compile the status card into its own DEX file and place it above the map, below all Telenav controls."""
+    tools = Path(os.environ.get("MG4_BUILD_TOOLS_DIR", ""))
+    platforms = [p for p in tools.parent.parent.glob("platforms/android-*/android.jar")
+                 if re.fullmatch(r"android-\d+(\.\d+)?", p.parent.name)]
+    if not (tools / "d8").is_file() or not platforms:
+        sys.exit("Android SDK Build Tools (d8) or an SDK Platform is missing. Use tools/build_sign_release.sh.")
+    android = str(max(platforms, key=lambda p: tuple(map(int, p.parent.name[8:].split(".")))))
+    out = ROOT / "build/classes"
+    shutil.rmtree(out, ignore_errors=True)
+    (out / "java").mkdir(parents=True)
+    (out / "dex").mkdir()
+    sources = [str(p) for p in sorted((ROOT / "src").rglob("*.java"))]
+    subprocess.run(["javac", "-nowarn", "-encoding", "UTF-8", "-source", "8", "-target", "8", "-Xlint:-options",
+                    "-bootclasspath", android, "-d", str(out / "java"), *sources], check=True)
+    classes = [str(p) for p in sorted((out / "java").rglob("*.class"))]
+    subprocess.run([str(tools / "d8"), "--release", "--min-api", "28", "--lib", android,
+                    "--output", str(out / "dex"), *classes], check=True)
+    target = work / "classes5.dex"
+    if target.exists():
+        sys.exit("classes5.dex already exists in the original APK.")
+    shutil.copy(out / "dex/classes.dex", target)
+
+    card = ('<com.jamakr4.abettrnav.StatusCardView android:layout_width="wrap_content" '
+            'android:layout_height="wrap_content" android:layout_marginTop="20.0dip" '
+            'android:layout_marginEnd="20.0dip" android:layout_alignParentTop="true" '
+            'android:layout_alignParentEnd="true" />')
+    for folder in ("layout", "layout-sw768dp-w1920dp"):
+        path = work / "res" / folder / "glview_frame.xml"
+        text, n = re.subn(r'(<FrameLayout android:id="@id/glMapContainer"[^>]*/>)', rf"\1\n    {card}",
+                          path.read_text(encoding="utf-8"))
+        if n != 1:
+            sys.exit(f"Status card does not fit into {folder}/glview_frame.xml ({n} matches).")
+        path.write_text(text, encoding="utf-8")
+    # Move the traffic bar below the card.
+    replace_once(work / "res/values-sw768dp-w1920dp/dimens.xml",
+                 '"movingMapRightPaneMarginTop">0.0dip<', '"movingMapRightPaneMarginTop">76.0dip<')
+    print("Status card: added")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--apk", type=Path, default=DEFAULT_APK)
@@ -168,6 +208,7 @@ def main():
         patch_map(work)
         patch_ui(work)
         patch_fullscreen(work)
+        add_status_card(work)
     subprocess.run(java + ["b", "--use-aapt2", str(work), "-o", str(out)], check=True)
     print(f"Done (unsigned): {out}")
 
