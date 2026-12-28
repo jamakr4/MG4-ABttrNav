@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_APK = ROOT / "original/Nav_Map_overseas_eh32.apk"
 APK_SHA = "8b39a6822cfee5a7c3af4253161dc1a3258e8046ee6c5f14e1d177df3914f0e4"
 BASE_CODE = 610600507
-RESKIN_CODE = 610600516  # raise for every new test build, the rollback uses +1
+RESKIN_CODE = 610600518  # raise for every new test build, the rollback uses +1
 APKTOOL_VERSION = "2.9.3"
 APKTOOL_SHA = "7956eb04194300ce0d0a84ad18771eebc94b89fb8d1ddcce8ea4c056818646f4"
 APKTOOL_URL = f"https://github.com/iBotPeaches/Apktool/releases/download/v{APKTOOL_VERSION}/apktool_{APKTOOL_VERSION}.jar"
@@ -142,8 +142,42 @@ def patch_fullscreen(work):
     print("Full screen: enabled")
 
 
+def keep_bars_hidden(work):
+    """Connect the map window and every Telenav dialog and popup to SystemBars."""
+    bars = "Lcom/jamakr4/abettrnav/SystemBars;"
+    app = work / "smali_classes2/com/telenav/arp"
+
+    def patch(name, pattern, replacement):
+        text, n = re.subn(pattern, replacement, (app / name).read_text(encoding="utf-8"))
+        if n != 1:
+            sys.exit(f"System bar patch does not fit into {name} ({n} matches).")
+        (app / name).write_text(text, encoding="utf-8")
+
+    patch("module/map/MainActivity.smali",
+          r"( +invoke-super \{p0\}, Lcom/telenav/arp/component/map/BaseMapActivity;->onResume\(\)V\n)",
+          rf"\1\n    invoke-static {{p0}}, {bars}->resume(Landroid/app/Activity;)V\n")
+    for name, call in (
+        ("app/ac$1.smali", r"Landroid/app/Dialog;->show"),
+        ("app/ap.smali", r"Landroid/app/Dialog;->show"),
+        ("app/d.smali", r"Landroid/app/Dialog;->show"),
+        ("app/d.smali", r"Lcom/telenav/arp/app/u;->show"),
+        ("ev/widgets/a.smali", r"Landroid/app/Dialog;->show"),
+        ("module/ftueV2/a/a.smali", r"Landroid/app/Dialog;->show"),
+        ("app/popup/ProductDialogFragment.smali", r"Landroid/app/DialogFragment;->onStart"),
+        ("module/preferences/ToastDialogHandler$ToastDialog.smali", r"Landroid/app/DialogFragment;->onStart"),
+    ):
+        patch(name, rf"( +invoke-\w+ \{{(\w+)\}}, {call}\(\)V\n)",
+              rf"    invoke-static {{\2}}, {bars}->beforeShow(Ljava/lang/Object;)V\n\n\1\n"
+              rf"    invoke-static {{\2}}, {bars}->afterShow(Ljava/lang/Object;)V\n")
+    for name in "abcd":
+        patch(f"app/popup/{name}.smali",
+              r"invoke-virtual (\{[^}]*\}), Landroid/widget/PopupWindow;->showAtLocation\(Landroid/view/View;III\)V",
+              rf"invoke-static \1, {bars}->showAtLocation(Landroid/widget/PopupWindow;Landroid/view/View;III)V")
+    print("System bars: hidden in dialogs and popups too")
+
+
 def add_own_views(work):
-    """Compile the views in src/ into their own DEX file."""
+    """Compile the classes in src/ into their own DEX file."""
     tools = Path(os.environ.get("MG4_BUILD_TOOLS_DIR", ""))
     platforms = [p for p in tools.parent.parent.glob("platforms/android-*/android.jar")
                  if re.fullmatch(r"android-\d+(\.\d+)?", p.parent.name)]
@@ -321,6 +355,7 @@ def main():
         patch_map(work)
         patch_ui(work)
         patch_fullscreen(work)
+        keep_bars_hidden(work)
         add_own_views(work)
         add_status_card(work)
         group_buttons(work)
