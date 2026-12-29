@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_APK = ROOT / "original/Nav_Map_overseas_eh32.apk"
 APK_SHA = "8b39a6822cfee5a7c3af4253161dc1a3258e8046ee6c5f14e1d177df3914f0e4"
 BASE_CODE = 610600507
-RESKIN_CODE = 610600522  # raise for every new test build, the rollback uses +1
+RESKIN_CODE = 610600524  # raise for every new test build, the rollback uses +1
 APKTOOL_VERSION = "2.9.3"
 APKTOOL_SHA = "7956eb04194300ce0d0a84ad18771eebc94b89fb8d1ddcce8ea4c056818646f4"
 APKTOOL_URL = f"https://github.com/iBotPeaches/Apktool/releases/download/v{APKTOOL_VERSION}/apktool_{APKTOOL_VERSION}.jar"
@@ -220,9 +220,6 @@ def add_status_card(work):
     for folder in ("layout", "layout-sw768dp-w1920dp"):
         edit_layout(work, f"{folder}/glview_frame.xml",
                     r'(<FrameLayout android:id="@id/glMapContainer"[^>]*/>)', rf"\1\n    {card}")
-    # Move the traffic bar below the card.
-    replace_once(work / "res/values-sw768dp-w1920dp/dimens.xml",
-                 '"movingMapRightPaneMarginTop">0.0dip<', '"movingMapRightPaneMarginTop">76.0dip<')
     print("Status card: added")
 
 
@@ -244,64 +241,208 @@ def group_buttons(work):
 
 ARRIVAL_SMALI = """
 .method private abnArrival(Lcom/telenav/arp/sdk/vo/navigation/TravelEstimation;)V
-    .locals 6
+    .locals 10
 
-    const-string v0, ""
+    iget-object v0, p0, Lcom/telenav/arp/module/DenaliGLViewFrameFragment;->cm:Landroid/widget/TextView;
+
+    const-string v1, ""
+
+    const-string v3, ""
+
+    const-string v4, ""
+
+    iget-object v5, p0, Lcom/telenav/arp/module/DenaliGLViewFrameFragment;->cq:Landroid/widget/ImageView;
 
     invoke-virtual {p1}, Lcom/telenav/arp/sdk/vo/navigation/TravelEstimation;->getEtaCalendar()Ljava/util/Calendar;
 
-    move-result-object v1
+    move-result-object v6
 
-    if-eqz v1, :no_arrival
+    if-eqz v6, :no_arrival
 
     invoke-static {}, Lcom/telenav/arp/g/b;->a()Lcom/telenav/arp/g/b;
 
-    move-result-object v2
+    move-result-object v7
 
-    invoke-virtual {v2}, Lcom/telenav/arp/g/b;->f()Lcom/telenav/arp/sdk/d/c/a;
+    invoke-virtual {v7}, Lcom/telenav/arp/g/b;->f()Lcom/telenav/arp/sdk/d/c/a;
 
-    move-result-object v2
+    move-result-object v7
 
-    invoke-interface {v2, v1}, Lcom/telenav/arp/sdk/d/c/a;->a(Ljava/util/Calendar;)Ljava/lang/String;
+    invoke-interface {v7, v6}, Lcom/telenav/arp/sdk/d/c/a;->a(Ljava/util/Calendar;)Ljava/lang/String;
 
-    move-result-object v0
+    move-result-object v1
 
     :no_arrival
-    invoke-static {}, Lcom/telenav/arp/g/b;->a()Lcom/telenav/arp/g/b;
-
-    move-result-object v1
-
-    invoke-virtual {v1}, Lcom/telenav/arp/g/b;->e()Lcom/telenav/arp/sdk/d/e/a;
-
-    move-result-object v1
-
     invoke-virtual {p1}, Lcom/telenav/arp/sdk/vo/navigation/TravelEstimation;->getTimeInSecond()J
 
-    move-result-wide v2
+    move-result-wide v6
 
-    const-wide/16 v4, 0x3e8
+    invoke-static {v6, v7}, Lcom/telenav/arp/module/DenaliGLViewFrameFragment;->abnDuration(J)Ljava/lang/String;
 
-    mul-long/2addr v2, v4
+    move-result-object v2
 
-    const/4 v4, 0x0
+    # traffic delay, shown from one minute
+    iget-object v6, p0, Lcom/telenav/arp/module/DenaliGLViewFrameFragment;->av:Lcom/telenav/arp/widget/TrafficIndicator;
 
-    invoke-interface {v1, v2, v3, v4}, Lcom/telenav/arp/sdk/d/e/a;->a(JZ)Ljava/lang/String;
+    if-eqz v6, :no_delay
 
-    move-result-object v1
+    invoke-virtual {v6}, Lcom/telenav/arp/widget/TrafficIndicator;->abnDelay()I
 
-    iget-object v2, p0, Lcom/telenav/arp/module/DenaliGLViewFrameFragment;->cm:Landroid/widget/TextView;
+    move-result v6
 
-    iget-object v3, p0, Lcom/telenav/arp/module/DenaliGLViewFrameFragment;->cq:Landroid/widget/ImageView;
+    const/16 v7, 0x3c
 
-    invoke-static {v2, v0, v1, v3}, Lcom/jamakr4/abettrnav/ArrivalCardView;->update(Landroid/widget/TextView;Ljava/lang/String;Ljava/lang/String;Landroid/view/View;)V
+    if-lt v6, v7, :no_delay
+
+    int-to-long v6, v6
+
+    invoke-static {v6, v7}, Lcom/telenav/arp/module/DenaliGLViewFrameFragment;->abnDuration(J)Ljava/lang/String;
+
+    move-result-object v3
+
+    const-string v6, "+"
+
+    invoke-virtual {v6, v3}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v3
+
+    # next waypoint, otherwise the destination
+    :no_delay
+    invoke-static {}, Lcom/telenav/arp/k/h;->c()Lcom/telenav/arp/k/h;
+
+    move-result-object v6
+
+    invoke-virtual {v6}, Lcom/telenav/arp/k/h;->h()Lcom/telenav/arp/sdk/vo/entity/Entity;
+
+    move-result-object v7
+
+    invoke-virtual {v6}, Lcom/telenav/arp/k/h;->q()Ljava/util/List;
+
+    move-result-object v6
+
+    invoke-interface {v6}, Ljava/util/List;->isEmpty()Z
+
+    move-result v8
+
+    if-nez v8, :destination
+
+    const/4 v8, 0x0
+
+    invoke-interface {v6, v8}, Ljava/util/List;->get(I)Ljava/lang/Object;
+
+    move-result-object v6
+
+    check-cast v6, Lcom/telenav/arp/data/WayPoint;
+
+    if-eqz v6, :destination
+
+    invoke-virtual {v6}, Lcom/telenav/arp/data/WayPoint;->a()Lcom/telenav/arp/sdk/vo/entity/Entity;
+
+    move-result-object v7
+
+    :destination
+    if-eqz v7, :no_place
+
+    invoke-virtual {v7}, Lcom/telenav/arp/sdk/vo/entity/Entity;->getName()Ljava/lang/String;
+
+    move-result-object v4
+
+    :no_place
+    invoke-static/range {v0 .. v5}, Lcom/jamakr4/abettrnav/ArrivalCardView;->update(Landroid/widget/TextView;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Landroid/view/View;)V
 
     return-void
 .end method
+
+.method private static abnDuration(J)Ljava/lang/String;
+    .locals 3
+
+    invoke-static {}, Lcom/telenav/arp/g/b;->a()Lcom/telenav/arp/g/b;
+
+    move-result-object v0
+
+    invoke-virtual {v0}, Lcom/telenav/arp/g/b;->e()Lcom/telenav/arp/sdk/d/e/a;
+
+    move-result-object v0
+
+    const-wide/16 v1, 0x3e8
+
+    mul-long/2addr p0, v1
+
+    const/4 v1, 0x0
+
+    invoke-interface {v0, p0, p1, v1}, Lcom/telenav/arp/sdk/d/e/a;->a(JZ)Ljava/lang/String;
+
+    move-result-object v0
+
+    return-object v0
+.end method
+"""
+
+# Sum of the delays of all incidents ahead. The original map u is filled each time the bar is drawn.
+DELAY_SMALI = """
+.method public abnDelay()I
+    .locals 3
+
+    const/4 v0, 0x0
+
+    iget-object v1, p0, Lcom/telenav/arp/widget/TrafficIndicator;->u:Ljava/util/Map;
+
+    invoke-interface {v1}, Ljava/util/Map;->keySet()Ljava/util/Set;
+
+    move-result-object v1
+
+    invoke-interface {v1}, Ljava/util/Set;->iterator()Ljava/util/Iterator;
+
+    move-result-object v1
+
+    :next
+    invoke-interface {v1}, Ljava/util/Iterator;->hasNext()Z
+
+    move-result v2
+
+    if-eqz v2, :done
+
+    invoke-interface {v1}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+
+    move-result-object v2
+
+    check-cast v2, Lcom/telenav/arp/sdk/vo/traffic/TrafficIncident;
+
+    invoke-virtual {v2}, Lcom/telenav/arp/sdk/vo/traffic/TrafficIncident;->getTrafficDelay()I
+
+    move-result v2
+
+    if-lez v2, :next
+
+    add-int/2addr v0, v2
+
+    goto :next
+
+    :done
+    return v0
+.end method
+"""
+
+# The hint about a better route only opens if the bar reports a position. The horizontal bar uses its middle.
+CENTER_SMALI = """    iget-object v0, p0, Lcom/telenav/arp/widget/TrafficIndicator;->d:Lcom/telenav/arp/widget/TrafficIndicator$a;
+
+    sget-object v1, Lcom/telenav/arp/widget/TrafficIndicator$a;->horizontal:Lcom/telenav/arp/widget/TrafficIndicator$a;
+
+    if-ne v0, v1, :vertical
+
+    invoke-virtual {p0}, Lcom/telenav/arp/widget/TrafficIndicator;->getHeight()I
+
+    move-result v0
+
+    div-int/lit8 v0, v0, 0x2
+
+    return v0
+
+    :vertical
 """
 
 
 def add_arrival_card(work):
-    """Show arrival time, travel time and distance together. Telenav only shows one of the two times."""
+    """One card for arrival time, travel time, distance, destination, delay and the traffic bar."""
     layout = "layout/glview_traffic_indicator_info.xml"
     card = ('<com.jamakr4.abettrnav.ArrivalCardView android:layout_width="fill_parent" '
             'android:layout_height="fill_parent" />')
@@ -310,8 +451,8 @@ def add_arrival_card(work):
                 rf'{card}\n    \1android:visibility="invisible" \2')
     edit_layout(work, layout, r'(android:id="@id/glViewMapTrafficIndicatorInfo")', r'\1 android:visibility="invisible"')
     dimens = work / "res/values-sw768dp-land/dimens.xml"
-    replace_once(dimens, '"trafficIndicatorInfoWidth">280.0dip<', '"trafficIndicatorInfoWidth">520.0dip<')
-    replace_once(dimens, '"trafficIndicatorInfoHeight">140.0dip<', '"trafficIndicatorInfoHeight">152.0dip<')
+    replace_once(dimens, '"trafficIndicatorInfoWidth">280.0dip<', '"trafficIndicatorInfoWidth">560.0dip<')
+    replace_once(dimens, '"trafficIndicatorInfoHeight">140.0dip<', '"trafficIndicatorInfoHeight">216.0dip<')
 
     # am(boolean) receives every update of the route estimation. v0 holds it after the null check.
     smali = work / "smali_classes2/com/telenav/arp/module/DenaliGLViewFrameFragment.smali"
@@ -324,7 +465,46 @@ def add_arrival_card(work):
         sys.exit(f"Arrival patch does not apply ({n} matches).")
     text = text.replace("\n# virtual methods\n", ARRIVAL_SMALI + "\n\n# virtual methods\n")
     smali.write_text(text, encoding="utf-8")
-    print("Arrival card: added")
+    move_traffic_bar(work)
+    print("Trip card: added")
+
+
+def move_traffic_bar(work):
+    """Turn the traffic bar from the right edge into a horizontal bar inside the trip card."""
+    # The original pane now covers the card. It keeps its visibility and its click action.
+    for folder in ("layout", "layout-sw768dp-w1920dp"):
+        name = f"{folder}/glview_frame.xml"
+        edit_layout(work, name, r'\n *<include android:id="@id/glViewMapRightPane"[^>]*/>', "")
+        edit_layout(work, name, r'(\n *)(<include android:id=")@id/glViewMapTrafficIndicatorInfoContainer("[^>]*layout=")'
+                                r'@layout/glview_traffic_indicator_info(" />)',
+                    r"\1\2@id/glViewMapTrafficIndicatorInfoContainer\3@layout/glview_traffic_indicator_info\4"
+                    r"\1\2@id/glViewMapRightPane\3@layout/glview_traffic_indicator\4")
+    pane = "layout/glview_traffic_indicator.xml"
+    edit_layout(work, pane, r'<RelativeLayout [^>]*?(\n +xmlns:android)',
+                r'<RelativeLayout android:id="@id/glViewMapRightPane" android:layout_width="fill_parent" '
+                r'android:layout_height="fill_parent"\1')
+    # Telenav only uses the two icons to remember whether the next destination is a waypoint.
+    for icon in ("lastWayPointIcon", "destinationIcon"):
+        edit_layout(work, pane, rf'<ImageView (android:id="@id/{icon}")', r'<ImageView android:alpha="0.0" \1')
+    edit_layout(work, pane, r'(android:id="@id/glViewMapTrafficIndicator")[^>]*/>',
+                r'\1 android:layout_width="fill_parent" android:layout_height="44.0dip" '
+                r'android:layout_marginLeft="36.0dip" android:layout_marginRight="36.0dip" '
+                r'android:layout_marginBottom="36.0dip" android:layout_alignParentBottom="true" '
+                r'telenav:carIcon="@drawable/abn_bar_cursor" telenav:dynamic="true" telenav:isTrunList="false" '
+                r'telenav:marginStart="16.0dip" telenav:marginEnd="16.0dip" telenav:orientation="horizontal" '
+                r'telenav:strokeColor="?indicatorStrokeColor" telenav:trackColor="?indicatorTrackColor" '
+                r'telenav:trafficBarCornerRadius="6.0dip" telenav:trafficBarWidth="12.0dip" />')
+    shutil.copy(ROOT / "theme/cursor/bar.png", work / "res/drawable/abn_bar_cursor.png")
+    replace_once(work / "res/values-sw768dp-land/dimens.xml",
+                 '"trafficBarSmallIconSize">40.0dip<', '"trafficBarSmallIconSize">32.0dip<')
+
+    indicator = work / "smali_classes2/com/telenav/arp/widget/TrafficIndicator.smali"
+    text = indicator.read_text(encoding="utf-8")
+    text, n = re.subn(r"(\.method public getIncidentIconCenter\(\)I\n    \.locals )1\n",
+                      lambda m: f"{DELAY_SMALI.lstrip()}\n{m.group(1)}2\n\n{CENTER_SMALI}", text)
+    if n != 1:
+        sys.exit(f"Traffic bar patch does not apply ({n} matches).")
+    indicator.write_text(text, encoding="utf-8")
 
 
 PLATE = ('<layer-list><item android:left="12.0dip" android:top="{y}" android:right="12.0dip" android:bottom="{y}">'

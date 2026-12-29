@@ -5,6 +5,7 @@
     "abn_primary_pressed": "#ff12345f",
     "abn_night_surface": "#ff25292e",
     "abn_night_panel": "#ff191b1e",
+    "abn_bar_done": "#ff46515b",
     "abn_day_surface": "#ffffffff",
     "abn_day_panel": "#fff0f2f4"
   },
@@ -16,6 +17,7 @@
     "goButtonColorUnfocused": "abn_primary",
     "goButtonColorFocused": "abn_primary_pressed",
     "pcGoButtonBgColor": "abn_primary",
+    "indicatorStrokeColor": "abn_bar_done",
     "map_recenter_label_unfocused_color": "abn_primary",
     "map_recenter_label_focused_color": "abn_primary_pressed"
   },
@@ -39,6 +41,12 @@
     "night_button_pressed": "#ff184279",
     "saic_night_button": "#ff191b1e",
     "saic_night_button_pressed": "#ff184279",
+    "detail_button_normal": "#ff191b1e",
+    "detail_button_pressed": "#ff184279",
+    "dialog_button_bg": "#ff191b1e",
+    "entityIconBgColor": "#ff191b1e",
+    "searchAllbg": "#ff191b1e",
+    "teamTravelEditBg": "#ff191b1e",
     "bgTile": "#ff191b1e",
     "titleDividerColor": "#00000000",
     "backGroundColor": "#ff25292e",
